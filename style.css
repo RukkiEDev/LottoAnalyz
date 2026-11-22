@@ -51,4 +51,24 @@ h1 { font-size: 1.9rem; margin: 0; letter-spacing: -0.01em; }
 .pick .num { font-size: 2.6rem; font-weight: 700; line-height: 1.1; color: var(--accent); font-variant-numeric: tabular-nums; }
 .pick .meta { font-size: .8rem; color: var(--muted); margin-top: 6px; }
 .method { font-size: .85rem; color: var(--muted); margin-top: 20px; }
+.same-date-history { margin-top: 36px; }
+.same-date-history h2 { font-size: 1.25rem; margin-bottom: 12px; }
+.same-date-picker { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+.same-date-picker input { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.same-date-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.same-date-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; text-align: center; }
+.same-date-label { color: var(--muted); font-size: .82rem; }
+.same-date-num { color: var(--accent); font-size: 2rem; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
+.history { margin-top: 36px; }
+.history h2 { font-size: 1.25rem; margin-bottom: 4px; }
+#history-summary, #history-empty { color: var(--muted); font-size: .9rem; }
+#history-list { display: grid; gap: 12px; }
+.history-card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.history-head { display: flex; justify-content: space-between; gap: 12px; font-size: .85rem; }
+.history-head time { color: var(--muted); text-align: right; }
+.history-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.history-chip { min-width: 42px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.history-chip.hit { background: var(--accent); border-color: var(--accent); color: var(--card); }
+.history-outcome { margin: 10px 0 0; color: var(--muted); font-size: .9rem; }
+.history-outcome.hit { color: var(--accent); font-weight: 600; }
 footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--line); font-size: .85rem; color: var(--muted); }

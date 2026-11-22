@@ -24,9 +24,25 @@
       <ol id="picks" class="picks"></ol>
       <p class="method">
         เกณฑ์: คะแนน = ความถี่ในรอบ 100 งวด (50%) + ความถี่ที่ถ่วงน้ำหนักงวดล่าสุด (50%)
-        แสดงเฉพาะเลขที่คะแนนสูงกว่าเกณฑ์เฉลี่ย ขั้นต่ำ 1 สูงสุด 10 หมายเลข
+        แสดงเฉพาะเลขที่คะแนนสูงกว่าเกณฑ์เฉลี่ย ขั้นต่ำ 1 สูงสุด 12 หมายเลข
         ถ้าคะแนนเท่ากัน เลขที่ออกล่าสุดกว่าจะอยู่ก่อน
       </p>
+    </section>
+
+    <section id="same-date-history" class="same-date-history" hidden>
+      <h2 id="same-date-title">เลขท้าย 2 ตัวของวันเดิม ย้อนหลัง 10 ปี</h2>
+      <label class="same-date-picker" for="same-date">
+        เลือกวันที่ต้องการค้นหา
+        <input id="same-date" type="date">
+      </label>
+      <div id="same-date-list" class="same-date-list"></div>
+    </section>
+
+    <section id="history" class="history" aria-labelledby="history-title">
+      <h2 id="history-title">ประวัติการสุ่มและผลถูก/ผิด</h2>
+      <p id="history-summary">กำลังโหลดประวัติ…</p>
+      <p id="history-empty">ยังไม่มีประวัติการสุ่ม เมื่อกดปุ่มวิเคราะห์ ระบบจะเก็บชุดเลขไว้ที่เบราว์เซอร์เครื่องนี้</p>
+      <div id="history-list"></div>
     </section>
 
     <footer>

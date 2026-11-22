@@ -4,6 +4,8 @@
 const WINDOW_SIZE = 100;   // จำนวนงวดย้อนหลัง
 const MAX_PICKS = 12;      // แสดงสูงสุด
 const DECAY = 30;          // ยิ่งน้อย ยิ่งให้น้ำหนักงวดล่าสุดมาก
+const HISTORY_KEY = "lottoanalyz.predictions.v1";
+const HISTORY_LIMIT = 100;
 const DATA_URLS = [
   "data/draws.json",
   // สำรอง: ใช้เมื่อยังไม่มีไฟล์ data/draws.json ใน repo
@@ -18,6 +20,39 @@ function todayISO() {
   const d = new Date();
   const p = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function loadHistory() {
+  try {
+    const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    return Array.isArray(history) ? history : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory(history) {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, HISTORY_LIMIT)));
+  } catch {
+    // The app remains usable when local storage is unavailable.
+  }
+}
+
+function reconcileHistory(history, draws) {
+  const sorted = [...draws].sort((a, b) => (a.date < b.date ? 1 : -1));
+  return history.map((record) => {
+    const next = sorted
+      .filter((draw) => draw.date > record.basisDrawDate)
+      .sort((a, b) => (a.date > b.date ? 1 : -1))[0];
+    if (!next) return { ...record, resolved: false, resultDate: null, resultNum: null };
+    return {
+      ...record,
+      resolved: true,
+      resultDate: next.date,
+      resultNum: next.num,
+    };
+  });
 }
 
 async function loadDraws() {
@@ -98,6 +133,123 @@ function render({ win, picks }) {
   $("result").hidden = false;
 }
 
+function findSameMonthDay(draws, basisDate) {
+  const basis = new Date(basisDate + "T00:00:00");
+  const monthDay = `${String(basis.getMonth() + 1).padStart(2, "0")}-${String(basis.getDate()).padStart(2, "0")}`;
+  const list = [];
+
+  for (let yearsAgo = 1; yearsAgo <= 10; yearsAgo++) {
+    const year = basis.getFullYear() - yearsAgo;
+    const targetDate = `${year}-${monthDay}`;
+    const draw = draws
+      .filter((item) => item.date === targetDate)
+      .sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+    list.push({ yearsAgo, targetDate, draw });
+  }
+  return list;
+}
+
+function renderSameDateHistory(draws, basisDate) {
+  const section = $("same-date-history");
+  const list = $("same-date-list");
+  list.replaceChildren();
+
+  const input = $("same-date");
+  input.value = basisDate;
+
+  const renderRows = (selectedDate) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) return;
+
+    list.replaceChildren();
+    $("same-date-title").textContent =
+      `เลขท้าย 2 ตัวของวันที่ ${new Date(selectedDate + "T00:00:00").toLocaleDateString("th-TH", { day: "numeric", month: "short" })} ย้อนหลัง 10 ปี`;
+
+    const rows = findSameMonthDay(draws, selectedDate);
+    rows.forEach(({ yearsAgo, targetDate, draw }) => {
+      const card = document.createElement("div");
+      card.className = "same-date-card";
+
+      const date = document.createElement("div");
+      date.className = "same-date-label";
+      date.textContent = `${fmtDate(targetDate)} · ${yearsAgo} ปีที่แล้ว`;
+
+      const num = document.createElement("div");
+      num.className = "same-date-num";
+      num.textContent = draw ? draw.num : "-";
+
+      card.append(date, num);
+      list.append(card);
+    });
+  };
+
+  input.onchange = () => renderRows(input.value);
+  renderRows(basisDate);
+  section.hidden = false;
+}
+
+function renderHistory(draws) {
+  const history = reconcileHistory(loadHistory(), draws);
+  saveHistory(history);
+
+  const list = $("history-list");
+  list.replaceChildren();
+
+  if (history.length === 0) {
+    $("history-empty").hidden = false;
+    $("history-summary").textContent = "ยังไม่มีประวัติการสุ่ม";
+    return;
+  }
+
+  $("history-empty").hidden = true;
+  const resolved = history.filter((record) => record.resolved);
+  const hits = resolved.reduce(
+    (total, record) => total + (record.picks.includes(record.resultNum) ? 1 : 0),
+    0,
+  );
+  $("history-summary").textContent =
+    `เก็บแล้ว ${history.length} รอบ · ออกผลแล้ว ${resolved.length} งวด · ถูกเลข 2 ตัว ${hits} รอบ`;
+
+  history.forEach((record) => {
+    const card = document.createElement("article");
+    card.className = "history-card";
+
+    const head = document.createElement("div");
+    head.className = "history-head";
+    const title = document.createElement("strong");
+    title.textContent = `อ้างอิงงวด ${fmtDate(record.basisDrawDate)}`;
+    const date = document.createElement("time");
+    date.textContent = record.createdAt
+      ? new Date(record.createdAt).toLocaleString("th-TH")
+      : "";
+    head.append(title, date);
+
+    const picks = document.createElement("div");
+    picks.className = "history-picks";
+    record.picks.forEach((num) => {
+      const chip = document.createElement("span");
+      chip.className = "history-chip";
+      if (record.resolved && num === record.resultNum) chip.classList.add("hit");
+      chip.textContent = num;
+      picks.append(chip);
+    });
+
+    const outcome = document.createElement("p");
+    outcome.className = "history-outcome";
+    if (!record.resolved) {
+      outcome.textContent = "รอผลงวดถัดไป";
+    } else {
+      const hit = record.picks.includes(record.resultNum);
+      outcome.className += hit ? " hit" : "";
+      outcome.textContent =
+        `งวด ${fmtDate(record.resultDate)} ออก ${record.resultNum} — ` +
+        (hit ? "ถูกเลขในชุดที่สุ่มไว้" : "ไม่ตรงเลขในชุด");
+    }
+
+    card.append(head, picks, outcome);
+    list.append(card);
+  });
+}
+
 $("run").addEventListener("click", async () => {
   const btn = $("run"), status = $("status");
   btn.disabled = true;
@@ -108,7 +260,20 @@ $("run").addEventListener("click", async () => {
     const draws = await loadDraws();
     const out = analyze(draws);
     if (out.win.length === 0) throw new Error("ไม่มีข้อมูลงวดที่ออกแล้ว");
+    const history = reconcileHistory(loadHistory(), draws);
+    history.unshift({
+      createdAt: new Date().toISOString(),
+      basisDrawDate: out.win[0].date,
+      basisDrawNum: out.win[0].num,
+      picks: out.picks.map((pick) => pick.num),
+      resolved: false,
+      resultDate: null,
+      resultNum: null,
+    });
+    saveHistory(history);
     render(out);
+    renderSameDateHistory(draws, out.win[0].date);
+    renderHistory(draws);
     status.textContent = out.win.length < WINDOW_SIZE
       ? `มีข้อมูลเพียง ${out.win.length} งวด (น้อยกว่า ${WINDOW_SIZE})`
       : "";
@@ -119,3 +284,14 @@ $("run").addEventListener("click", async () => {
     btn.disabled = false;
   }
 });
+
+async function initializeHistory() {
+  try {
+    const draws = await loadDraws();
+    renderHistory(draws);
+  } catch {
+    renderHistory([]);
+  }
+}
+
+initializeHistory();
